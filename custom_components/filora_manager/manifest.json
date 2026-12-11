@@ -1,0 +1,13 @@
+{
+  "domain": "filora_manager",
+  "name": "Filora Living Manager",
+  "version": "0.1.0",
+  "documentation": "https://filoraliving.com",
+  "issue_tracker": "https://filoraliving.com",
+  "codeowners": [],
+  "config_flow": true,
+  "single_config_entry": true,
+  "dependencies": [],
+  "requirements": [],
+  "iot_class": "cloud_polling"
+}
