@@ -30,4 +30,9 @@ class Licence(SensorEntity):
     @property
     def extra_state_attributes(self):
         p = verify_token(self.mgr.token or "") or {}
-        return {"entitlements": p.get("ent", []), "perpetual": p.get("perpetual", []), "valid_until": p.get("exp"), "grace_until": p.get("grace_until"), "channel": self.mgr.channel}
+        out = {"entitlements": p.get("ent", []), "perpetual": p.get("perpetual", []), "valid_until": p.get("exp"), "grace_until": p.get("grace_until"), "channel": self.mgr.channel}
+        f = self.mgr.features
+        if f is not None:
+            have = f.active_entitlements(self.native_value, out)
+            out.update(packages=f.packages_of(have), features=f.unlocked_keys(have))
+        return out

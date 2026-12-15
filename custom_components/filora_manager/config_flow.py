@@ -35,5 +35,8 @@ class Options(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
         if user_input:
             return self.async_create_entry(data=user_input)
-        cur = self._entry.options.get(CONF_CHANNEL, "stable")
-        return self.async_show_form(step_id="init", data_schema=vol.Schema({vol.Required(CONF_CHANNEL, default=cur): vol.In(["stable", "beta"])}))
+        cur = self._entry.options
+        return self.async_show_form(step_id="init", data_schema=vol.Schema({
+            vol.Required(CONF_CHANNEL, default=cur.get(CONF_CHANNEL, "stable")): vol.In(["stable", "beta"]),
+            vol.Required(CONF_MODE, default=cur.get(CONF_MODE, "ask")): vol.In({"ask": "Ask me", "auto": "Update automatically"}),
+        }))
