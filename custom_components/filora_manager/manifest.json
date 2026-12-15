@@ -1,7 +1,7 @@
 {
   "domain": "filora_manager",
   "name": "Filora Living Manager",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "documentation": "https://filoraliving.com",
   "issue_tracker": "https://filoraliving.com",
   "codeowners": [],

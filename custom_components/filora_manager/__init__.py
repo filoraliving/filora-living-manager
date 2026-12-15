@@ -9,6 +9,7 @@ import logging
 import time
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlencode
 
 from aiohttp import ClientError, ClientTimeout
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
@@ -86,6 +87,7 @@ class Manager:
         self.token: str | None = entry.data.get("token")
         self.files = updater.Files(hass.config.path())
         self.state, self.installed, self.back = {}, None, None
+        self.version: str | None = None  # this Manager's own version, from its manifest
         self.run = hass.data.setdefault(RUN, {"lock": asyncio.Lock(), "print": None, "changed": False, "hub_ok": False, "checking": False})
         self.loaded_channel = self.channel
         self.coordinator = DataUpdateCoordinator(
@@ -107,10 +109,15 @@ class Manager:
     def _look(self):
         target = self.files.rollback_target()
         return (self.files.read_state(), updater.installed_version(self.files.pkg),
-                updater.installed_version(target) if target else None, load_features(self.files.pkg))
+                updater.installed_version(target) if target else None, load_features(self.files.pkg), updater.installed_version(Path(__file__).parent))
 
     async def look(self):
-        self.state, self.installed, self.back, self.features = await self._do(self._look)
+        self.state, self.installed, self.back, self.features, self.version = await self._do(self._look)
+
+    def report(self):
+        """?v=<installed Filora Home>&m=<this Manager>, so the owner sees which version each home runs. Only what is known."""
+        q = urlencode({k: x for k, x in (("v", self.installed), ("m", self.version)) if x})
+        return "?" + q if q else ""
 
     async def prepare(self):
         """First thing after a start: finish an interrupted swap and remember what this run has in memory."""
@@ -147,7 +154,7 @@ class Manager:
         answer, latest, problem = {}, None, None
         try:
             await self.activate()
-            r = await self.session.get(f"{self.api}/v1/releases/{self.channel}/latest", timeout=ClientTimeout(total=30), headers={"Authorization": f"Bearer {self.token}"})
+            r = await self.session.get(f"{self.api}/v1/releases/{self.channel}/latest{self.report()}", timeout=ClientTimeout(total=30), headers={"Authorization": f"Bearer {self.token}"})
             answer = await r.json() if r.status == 200 else {}
         except (ClientError, TimeoutError, asyncio.TimeoutError, ValueError) as err:
             # offline: keep working on the stored token while within grace
